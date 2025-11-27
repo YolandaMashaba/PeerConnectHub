@@ -10,6 +10,45 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Route files
+const auth = require('./routes/auth');
+
+// Mount routers
+app.use('/api/auth', auth);
+
+// Debug route to see all users (remove in production)
+app.get('/api/debug-users', async (req, res) => {
+  try {
+    const User = require('./models/User');
+    const users = await User.find();
+    
+    console.log('🔧 Total users in database:', users.length);
+    
+    const userData = users.map(user => ({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      password: user.password, // This will show the hashed password
+      course: user.course,
+      year: user.year,
+      createdAt: user.createdAt
+    }));
+    
+    res.json({
+      success: true,
+      count: users.length,
+      data: userData
+    });
+  } catch (error) {
+    console.error('❌ Debug users error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching users',
+      error: error.message
+    });
+  }
+});
+
 // Database connection
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log('✅ MongoDB Connected successfully!'))
