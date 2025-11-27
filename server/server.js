@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
 require('dotenv').config();
 
 const app = express();
@@ -9,26 +10,48 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Database connection
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log('✅ MongoDB Connected successfully!'))
+  .catch(err => {
+    console.error('❌ MongoDB connection error:', err.message);
+    process.exit(1);
+  });
+
 // Test route
 app.get('/api', (req, res) => {
   res.json({ 
     success: true,
     message: '🚀 PeerConnect Hub API is running!',
     version: '1.0.0',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected'
   });
 });
 
 // Health check route
 app.get('/api/health', (req, res) => {
+  const dbStatus = mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected';
+  
   res.json({ 
     status: 'OK',
     service: 'PeerConnect Hub API',
+    database: dbStatus,
     timestamp: new Date().toISOString()
   });
 });
 
-// Handle undefined routes - FIXED SYNTAX
+// Database status route (for testing)
+app.get('/api/db-status', (req, res) => {
+  res.json({
+    database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
+    readyState: mongoose.connection.readyState,
+    host: mongoose.connection.host,
+    name: mongoose.connection.name
+  });
+});
+
+// Handle undefined routes
 app.use((req, res, next) => {
   res.status(404).json({
     success: false,
@@ -55,5 +78,5 @@ app.listen(PORT, () => {
   console.log(`🌐 Environment: ${process.env.NODE_ENV || 'development'}`);
   console.log(`📚 API URL: http://localhost:${PORT}/api`);
   console.log(`❤️ Health Check: http://localhost:${PORT}/api/health`);
-  console.log(`⚡ Express version: ${require('express/package.json').version}`);
+  console.log(`🗄️ DB Status: http://localhost:${PORT}/api/db-status`);
 });
